@@ -1,74 +1,106 @@
-*motion-tools.txt*    Search and navigate the current editing scene
+*motion-tools.txt*	Labeled jumps, syntax selections and native search navigation.
 
-=============================================================================
-CONTENTS                                                     *motion-tools*
+==============================================================================
+CONTENTS                                                        *motion-tools*
 
-    Setup                         |motion-tools-setup|
-    Interactive jumps             |motion-tools-jump|
-    Syntax selections             |motion-tools-treesitter|
-    Search feedback               |motion-tools-search|
-    Navigation                    |motion-tools-navigate|
-    Object boundaries             |motion-tools-object-boundary|
-    Text objects                  |motion-tools-textobjects|
-    Options                       |motion-tools-options|
-    Commands and highlights       |motion-tools-commands|
+  Quick start         |motion-tools-quickstart|
+  Commands            |motion-tools-commands|
+  Options             |motion-tools-options|
+  Lua API             |motion-tools-api|
+  Lifecycle           |motion-tools-lifecycle|
+  Troubleshooting     |motion-tools-troubleshooting|
 
-Requires Neovim 0.11+. No external Lua plugins are required. Tree-sitter features
-require a parser installed on 'runtimepath' for the current 'filetype'.
+==============================================================================
+QUICK START                                          *motion-tools-quickstart*
 
-=============================================================================
-SETUP                                                   *motion-tools-setup*
+Requires Neovim 0.11+. No required plugin dependencies. Syntax selections and
+text objects need the buffer language parser.
+
+>lua
+    require("motion_tools").setup({ mappings = true })
+<
+
+The example above selects a small working setup. Full defaults, options and
+feature contracts are documented in this reference. Public installation and
+package-manager examples are in README.md.
+
+==============================================================================
+TROUBLESHOOTING                                 *motion-tools-troubleshooting*
+
+Check the minimum Neovim version and feature dependencies first. Run
+:checkhealth motion_tools to inspect availability. Global mappings shown in
+the README are configuration examples unless explicitly documented as plugin
+defaults. Keep one owner for each overridden UI or mapping.
+
+==============================================================================
+LUA API                                                     *motion-tools-api*
+
+The public entry module is "motion_tools". See the function signatures and
+contracts in the detailed reference below. Configuration owns personal global
+mappings.
+
+==============================================================================
+Requires Neovim 0.11+. No external Lua plugins are required. Tree-sitter
+features require a parser installed on 'runtimepath' for the current
+'filetype'.
+
+==============================================================================
+SETUP                                                     *motion-tools-setup*
 >
     require('motion_tools').setup({ mappings = false })
 <
-Setup enables search feedback. Mappings are opt-in. Calling setup again replaces
-configuration and recreates owned autocmds. An invalid configuration is rejected
-before the active configuration is changed.
+Setup enables search feedback. Mappings are opt-in. Calling setup again
+replaces configuration and recreates owned autocmds. An invalid configuration
+is rejected before the active configuration is changed.
 
-With mappings=true, the bindings in README are installed when the exact key has
-no existing mapping in the current buffer or globally. Neovim's built-in Lua
-mappings are preserved too. Disabling/reconfiguring mappings removes only keys
-whose callback still belongs to motion-tools; later user replacements survive.
-For precise ownership, keep mappings=false and use |vim.keymap.set()|.
+With mappings=true, the bindings in README are installed when the exact key
+has no existing mapping in the current buffer or globally. Neovim's built-in
+Lua mappings are preserved too. Disabling/reconfiguring mappings removes only
+keys whose callback still belongs to motion-tools; later user replacements
+survive. For precise ownership, keep mappings=false and use
+|vim.keymap.set()|.
 
-=============================================================================
-INTERACTIVE JUMPS                                         *motion-tools-jump*
+==============================================================================
+INTERACTIVE JUMPS                                          *motion-tools-jump*
 >
     require('motion_tools').jump(opts)
     require('motion_tools').lines(opts)
 <
 jump() searches displayed buffer lines. With no initial pattern, type literal
-text and single-letter labels appear after matching text. Type a displayed label
-to jump immediately, or continue typing the query. Labels exclude letters that
-could extend the query anywhere in participating windows, including occurrences
-beyond max_matches. This follows 'ignorecase' and 'smartcase'; case-insensitive
-queries conservatively exclude both cases of continuation letters.
+text and single-letter labels appear after matching text. Type a displayed
+label to jump immediately, or continue typing the query. Labels exclude
+letters that could extend the query anywhere in participating windows,
+including occurrences beyond max_matches. This follows 'ignorecase' and
+'smartcase'; case-insensitive queries conservatively exclude both cases of
+continuation letters.
 
-Surviving matches keep their live labels when possible. If there are fewer safe
-letters than matches, nearby targets get labels first. Continue typing to narrow
-the search, or press Enter/Tab to show full labels for all collected targets.
-With one candidate, Enter or Tab jumps directly. Full labels may differ from live
-labels and appear at match starts. Set live_labels=false in setup or jump(opts)
-to require Enter/Tab before label selection. Typing never modifies text or the
-search register; a unique match does not jump automatically while typing.
+Surviving matches keep their live labels when possible. If there are fewer
+safe letters than matches, nearby targets get labels first. Continue typing to
+narrow the search, or press Enter/Tab to show full labels for all collected
+targets. With one candidate, Enter or Tab jumps directly. Full labels may
+differ from live labels and appear at match starts. Set live_labels=false in
+setup or jump(opts) to require Enter/Tab before label selection. Typing never
+modifies text or the search register; a unique match does not jump
+automatically while typing.
 
 An explicit opts.pattern immediately starts label selection. opts.regex=true
 uses a Vim regular expression instead of literal text. Interactive queries may
 also use regex=true. Regex and syntax searches require Enter/Tab before label
 selection and do not use live labels. Patterns are matched within each line;
 multiline regex matches and positional buffer atoms are outside this label
-matcher. Native / and ? searches retain Neovim's full search syntax and behavior.
+matcher. Native / and ? searches retain Neovim's full search syntax and
+behavior.
 
-lines() immediately labels the first non-whitespace character of nonblank lines.
-Its alphabet keeps the configured letters in order, then appends any missing
-opposite-case counterparts. The default provides 52 single-letter labels before
-expanding to longer sequences. Labels are case-sensitive: a and A select
-different targets.
-Closed folds expose only their header. Normal mode can include ordinary windows
-in the current tab; floating windows and other tabs are excluded. Set
-opts.multi_window=false to restrict the operation to the current window.
-Visual and operator-pending modes always use the source window, because a
-single selection cannot span buffers. Remote operator replay is not provided.
+lines() immediately labels the first non-whitespace character of nonblank
+lines. Its alphabet keeps the configured letters in order, then appends any
+missing opposite-case counterparts. The default provides 52 single-letter
+labels before expanding to longer sequences. Labels are case-sensitive: a and
+A select different targets. Closed folds expose only their header. Normal mode
+can include ordinary windows in the current tab; floating windows and other
+tabs are excluded. Set opts.multi_window=false to restrict the operation to
+the current window. Visual and operator-pending modes always use the source
+window, because a single selection cannot span buffers. Remote operator replay
+is not provided.
 
 Full labels are unique equal-length sequences from the configured alphabet.
 Matches in the source window are preferred, ordered by line distance then byte
@@ -78,7 +110,8 @@ results; the prompt announces the cap when reached.
 Controls:
     Enter/Tab     Switch from query input to labels (jump if unique).
     Backspace     Delete a Unicode query character or label character.
-                  In label mode with no prefix, return to an interactive query.
+                  In label mode with no prefix, return to an interactive
+                      query.
     Ctrl-U        Clear the query.
     Escape/Ctrl-C Cancel. A pending operator is cancelled as well.
 
@@ -86,64 +119,69 @@ The query/label prompt is a temporary non-focusable window. Typing produces no
 echo messages or notification history. It closes on success or cancellation.
 
 Views are captured before reading input and restored before the final jump.
-Cancellation preserves the cursor, Visual anchor and jumplist. Changes to source
-buffers during a prompt invalidate the selection. Every exit removes labels and
-the prompt, including parser/input errors. Successful jumps record the source
-in the jumplist and open folds at the destination.
+Cancellation preserves the cursor, Visual anchor and jumplist. Changes to
+source buffers during a prompt invalidate the selection. Every exit removes
+labels and the prompt, including parser/input errors. Successful jumps record
+the source in the jumplist and open folds at the destination.
 
 In operator-pending mode a point jump is a native character motion, exclusive
 of the target character, subject to Neovim's forced motion type. An explicit
 opts.range=true instead selects the whole matched range. Counts are not a
 second result selector for interactive jumps; choose the displayed label.
 
-After an operator, native dot-repeat reuses the last query and candidate ordinal
-in fresh distance-ordered results. It never reuses stale absolute coordinates or
-asks for new labels. Different operators and jump kinds retain separate repeat
-state, so an intervening yank or ordinary jump does not change a deletion's
-query. If that candidate no longer exists, the repeated operator is cancelled.
-This observes native redo without mapping '.' or replacing 'operatorfunc'.
+After an operator, native dot-repeat reuses the last query and candidate
+ordinal in fresh distance-ordered results. It never reuses stale absolute
+coordinates or asks for new labels. Different operators and jump kinds retain
+separate repeat state, so an intervening yank or ordinary jump does not change
+a deletion's query. If that candidate no longer exists, the repeated operator
+is cancelled. This observes native redo without mapping '.' or replacing
+'operatorfunc'.
 
-Return: boolean success, followed by the selected range on success. Ranges have
-win, buf, row, col, end_row and end_col fields. Rows and byte columns are zero
-based and the end is exclusive. These are immediate results, not tracked marks.
+Return: boolean success, followed by the selected range on success. Ranges
+have win, buf, row, col, end_row and end_col fields. Rows and byte columns are
+zero based and the end is exclusive. These are immediate results, not tracked
+marks.
 
-=============================================================================
-SYNTAX SELECTIONS                                   *motion-tools-treesitter*
+==============================================================================
+SYNTAX SELECTIONS                                    *motion-tools-treesitter*
 >
     require('motion_tools').treesitter()
     require('motion_tools').treesitter({ search = true })
 <
 treesitter() lists named syntax nodes containing the cursor, smallest first,
-including parents and the root. It includes injected language trees, deduplicates
-identical ranges and shows node types/ranges in a non-focusable chooser. Type a
-label to select the corresponding range (linewise for complete lines,
-characterwise otherwise). Operators act on that
-whole range; Normal mode enters Visual mode; existing Visual selections are
-replaced. 'selection'=exclusive and UTF-8 endpoints are supported.
+including parents and the root. It includes injected language trees,
+deduplicates identical ranges and shows node types/ranges in a non-focusable
+chooser. Type a label to select the corresponding range (linewise for complete
+lines, characterwise otherwise). Operators act on that whole range; Normal
+mode enters Visual mode; existing Visual selections are replaced.
+'selection'=exclusive and UTF-8 endpoints are supported.
 
-search=true searches visible text interactively, then selects the smallest named
-node at a chosen match. It stays in the source window. Missing parsers produce
-an informational message and cancel a pending operator without editing text.
+search=true searches visible text interactively, then selects the smallest
+named node at a chosen match. It stays in the source window. Missing parsers
+produce an informational message and cancel a pending operator without editing
+text.
 
 These operations provide syntax ranges, not semantic textobjects such as a
 function body excluding delimiters. They do not require Tree-sitter queries.
 
-=============================================================================
-SEARCH FEEDBACK                                         *motion-tools-search*
+==============================================================================
+SEARCH FEEDBACK                                          *motion-tools-search*
 >
     require('motion_tools').search('n')
     require('motion_tools').lens()
 <
 search() accepts n, N, *, #, g* and g#. It executes the original command with
-|v:count1| via :normal!, then refreshes the lens. n/N optionally center the view.
-Search direction, wrapping, word boundaries and the / register are native.
+|v:count1| via :normal!, then refreshes the lens. n/N optionally center the
+view. Search direction, wrapping, word boundaries and the / register are
+native.
 
-The lens shows [current/total] at the cursor line. Counts come from |searchcount()|
-with a time and count budget; '+' indicates a capped count, and an ellipsis
-indicates a timeout. Setup refreshes feedback after cursor/window changes and
-when native / or ? command-line input ends, even with mappings=false. The lens
-is hidden while editing the command line so it cannot interrupt incremental
-search highlighting. Invalid patterns, empty results, Insert mode and
+The lens shows [current/total] at the cursor line. Counts come from
+|searchcount()| with a time and count budget; '+' indicates a capped count,
+and an ellipsis indicates a timeout. Setup refreshes feedback after
+cursor/window changes and when native / or ? command-line input ends, even
+with mappings=false. The lens is hidden while editing the command line so it
+cannot interrupt incremental search highlighting. Invalid patterns, empty
+results, Insert mode and
 :nohlsearch clear it.
 
 Command-line labels:
@@ -151,29 +189,31 @@ Command-line labels:
     vim.keymap.set('c', '<C-f>', require('motion_tools').cmdline_jump,
       { expr = true })
 <
-Within / or ?, Ctrl-F exits the command line and opens labels using that pattern.
-It uses the previous pattern when the command line is empty. Selecting a label
-commits the pattern, search history, direction and highlighting. Cancellation
-keeps the prior search register/history and source view. Outside search command
-lines the function returns the native Ctrl-F key (command-line window).
+Within / or ?, Ctrl-F exits the command line and opens labels using that
+pattern. It uses the previous pattern when the command line is empty.
+Selecting a label commits the pattern, search history, direction and
+highlighting. Cancellation keeps the prior search register/history and source
+view. Outside search command lines the function returns the native Ctrl-F key
+(command-line window).
 
 Search counters are a lightweight addition to native highlighting. Jump labels
 use their own ranges; they never take over native n/N search execution.
 
-=============================================================================
-NAVIGATION                                            *motion-tools-navigate*
+==============================================================================
+NAVIGATION                                             *motion-tools-navigate*
 >
     require('motion_tools').navigate(target, direction, opts)
 <
-direction: next (default), prev, first, last.
-opts.count: positive integer, defaults to v:count1.
-opts.wrap: boolean, defaults to true for ordered lists.
+direction: next (default), prev, first, last. opts.count: positive integer,
+defaults to v:count1. opts.wrap: boolean, defaults to true for ordered lists.
 
 Targets:
     buffer      Listed buffers in buffer-number order.
-    diagnostic  Current buffer diagnostics by position. opts.severity is passed
+    diagnostic  Current buffer diagnostics by position. opts.severity is
+        passed
                 to vim.diagnostic.get(). Duplicate positions are visited once.
-    quickfix    Valid entries in the active quickfix list, preserving list idx.
+    quickfix    Valid entries in the active quickfix list, preserving list
+        idx.
     location    Valid entries in the current window's location list.
     jump        Native Ctrl-O/Ctrl-I history; no wrapping. first/last seek the
                 oldest/newest edge. Native jump commands determine validity.
@@ -183,24 +223,26 @@ Targets:
     treesitter  Starts (prev) or inclusive ends (next) of the current syntax
                 node and its ancestors. No wrapping; first/last seek an edge.
 
-For ordered lists, first/last plus a count selects the Nth item from that edge.
-For node boundaries and indentation first/last seek the furthest ancestor/depth
-in that direction. buffer, quickfix, location and jump mappings use Normal mode;
-diagnostic, indent and treesitter also support Visual and pending operators.
-Empty targets are safe no-ops and cancel a pending operator. Native buffer/list
-commands retain modified-buffer protection and report their usual errors.
+For ordered lists, first/last plus a count selects the Nth item from that
+edge. For node boundaries and indentation first/last seek the furthest
+ancestor/depth in that direction. buffer, quickfix, location and jump mappings
+use Normal mode; diagnostic, indent and treesitter also support Visual and
+pending operators. Empty targets are safe no-ops and cancel a pending
+operator. Native buffer/list commands retain modified-buffer protection and
+report their usual errors.
 
-=============================================================================
-OBJECT BOUNDARIES                              *motion-tools-object-boundary*
+==============================================================================
+OBJECT BOUNDARIES                               *motion-tools-object-boundary*
 >
     require('motion_tools').object_boundary('start', { id = 'f', count = 2 })
 <
-With no opts.id, read an object key. edge is 'start' or 'end'; opts.count defaults
-to v:count1. Jump to the around range's start or exclusive finish, recording the
-previous context mark. EOL uses Neovim's normal clamping. Esc/Ctrl-C and missing
-objects return false without moving. Success returns true.
+With no opts.id, read an object key. edge is 'start' or 'end'; opts.count
+defaults to v:count1. Jump to the around range's start or exclusive finish,
+recording the previous context mark. EOL uses Neovim's normal clamping.
+Esc/Ctrl-C and missing objects return false without moving. Success returns
+true.
 
-TEXT OBJECTS                                       *motion-tools-textobjects*
+TEXT OBJECTS                                        *motion-tools-textobjects*
 >
     require('motion_tools').setup({
       textobjects = {
@@ -214,42 +256,44 @@ TEXT OBJECTS                                       *motion-tools-textobjects*
     vim.keymap.set('n', 'g[', '<Plug>(MotionTools-goto_start)')
     vim.keymap.set('n', 'g]', '<Plug>(MotionTools-goto_end)')
 <
-Setup registers these endpoints and inside_next/around_next/inside_prev/around_prev.
-No user keys are assigned by default. mappings=true enables i/a/in/an/il/al and
-g[/g]. Individual opt-in textobjects.mappings entries also accept explicit keys.
-Counts select enclosing objects, or the Nth next/previous object. Visual
-selection expands to containing objects. Native w/W/s/p pass through unchanged.
+Setup registers these endpoints and
+inside_next/around_next/inside_prev/around_prev. No user keys are assigned by
+default. mappings=true enables i/a/in/an/il/al and g[/g]. Individual opt-in
+textobjects.mappings entries also accept explicit keys. Counts select
+enclosing objects, or the Nth next/previous object. Visual selection expands
+to containing objects. Native w/W/s/p pass through unchanged.
 
-Objects: b/( )/[ ]/{ } brackets; q/quotes strings; a arguments; u/U calls;
-d digits; e subwords; _ underscore segments; space whitespace; t tags; </> angle
-brackets; i indentation; g buffer; f/c/o function/class/block Tree-sitter ranges.
-Empty objects support native change, registers, undo and dot repeat. Other
-operators cancel on zero-width objects. Scanners recognize ordinary quotes and
-brackets, not comments or specialized language literals. Optional parsers and
-queries handle language-specific objects. Queries and licenses ship here;
-see THIRD_PARTY.md. Installed parsers remain externally managed.
+Objects: b/( )/[ ]/{ } brackets; q/quotes strings; a arguments; u/U calls; d
+digits; e subwords; _ underscore segments; space whitespace; t tags; </> angle
+brackets; i indentation; g buffer; f/c/o function/class/block Tree-sitter
+ranges. Empty objects support native change, registers, undo and dot repeat.
+Other operators cancel on zero-width objects. Scanners recognize ordinary
+quotes and brackets, not comments or specialized language literals. Optional
+parsers and queries handle language-specific objects. Queries and licenses
+ship here; see THIRD_PARTY.md. Installed parsers remain externally managed.
 
-find_object(id, kind, opts) returns a range or nil. kind is 'inside' or 'around'.
-Options: buf, zero-based pos, count, direction ('current'/'next'/'prev'), and a
-reference range for Visual expansion. select_object(id, kind, opts) selects it.
-Ranges have zero-based UTF-8 byte start/finish pairs; finish is exclusive.
-Linewise ranges include both endpoint rows. motion_tools.range supplies compare,
-validation, native Visual capture and selection. It does not modify buffer text.
+find_object(id, kind, opts) returns a range or nil. kind is 'inside' or
+'around'. Options: buf, zero-based pos, count, direction
+('current'/'next'/'prev'), and a reference range for Visual expansion.
+select_object(id, kind, opts) selects it. Ranges have zero-based UTF-8 byte
+start/finish pairs; finish is exclusive. Linewise ranges include both endpoint
+rows. motion_tools.range supplies compare, validation, native Visual capture
+and selection. It does not modify buffer text.
 
 Custom objects under textobjects.objects receive {id,kind,buf,pos,first,last},
-with an exclusive last row. Return a list of valid ranges without editing text;
-false disables an object. Search limits bound lexical/indentation work, not the
-whole-buffer object. Tree-sitter queries use the line window including injected
-languages. Quantified captures merge all matched sibling nodes.
+with an exclusive last row. Return a list of valid ranges without editing
+text; false disables an object. Search limits bound lexical/indentation work,
+not the whole-buffer object. Tree-sitter queries use the line window including
+injected languages. Quantified captures merge all matched sibling nodes.
 
-Startup and ordinary Insert do not load object scanning, queries, range logic or
-selection. They load on first corresponding use, independently of editing-tools.
-User MotionToolsObjectCancelled notifies editing integrations when an object
-motion fails. Native empty-object change is adapted internally without exposing
-its temporary placeholder to user registers.
+Startup and ordinary Insert do not load object scanning, queries, range logic
+or selection. They load on first corresponding use, independently of
+editing-tools. User MotionToolsObjectCancelled notifies editing integrations
+when an object motion fails. Native empty-object change is adapted internally
+without exposing its temporary placeholder to user registers.
 
-=============================================================================
-OPTIONS                                                *motion-tools-options*
+==============================================================================
+OPTIONS                                                 *motion-tools-options*
 >
     require('motion_tools').setup({
       labels = 'asdfghjklqwertyuiopzxcvbnm',
@@ -265,17 +309,17 @@ OPTIONS                                                *motion-tools-options*
       },
     })
 <
-labels must contain at least two distinct ASCII letters. live_labels is a boolean
-enabling direct label selection while typing literal queries (default true).
-max_matches must be a positive integer. search.timeout is searchcount's
+labels must contain at least two distinct ASCII letters. live_labels is a
+boolean enabling direct label selection while typing literal queries (default
+true). max_matches must be a positive integer. search.timeout is searchcount's
 millisecond budget, max_count its result cap, and center controls zz after the
-search() n/N wrappers.
-Set search.enabled=false to disable all automatic lens updates.
+search() n/N wrappers. Set search.enabled=false to disable all automatic lens
+updates.
 
-=============================================================================
+==============================================================================
 COMMANDS AND HIGHLIGHTS                                *motion-tools-commands*
 
-                                                *:MotionTools*
+                                                                *:MotionTools*
 :MotionTools [jump|lines|treesitter|treesitter_search|lens]
 :MotionTools navigate {target} [next|prev|first|last]
 
@@ -288,12 +332,46 @@ Highlight groups (defaults restored after colorscheme changes):
     MotionToolsCurrent  CurSearch
     MotionToolsLens     Comment
 
-Label colors replace underlying syntax colors so jump keys remain distinct from
-matches. Override MotionToolsLabel with |nvim_set_hl()| to customize its colors;
-setup preserves existing user definitions.
+Label colors replace underlying syntax colors so jump keys remain distinct
+from matches. Override MotionToolsLabel with |nvim_set_hl()| to customize its
+colors; setup preserves existing user definitions.
 
 Window-specific jump decorations are ephemeral: two views of the same buffer
 can show different labels without leaking marks to each other. The syntax
 chooser is a scratch float and closes on every completion/cancellation path.
+
+==============================================================================
+COMMAND OWNERSHIP                   *motion-tools-reference-command-ownership*
+
+Commands belong to the plugin; choose global entry keys and short aliases in
+your configuration. Registration reports same-name conflicts without replacing
+user commands. Reconfiguration refreshes only commands still owned by this
+plugin, and cleanup preserves subsequent user replacements.
+
+==============================================================================
+SETUP CONTRACT                                        *motion-tools-lifecycle*
+                                       *motion-tools-reference-setup-contract*
+
+`setup(nil)` uses defaults. Configuration must be a table; caller-owned tables
+are copied before use. Invalid configuration types do not replace live
+handlers or commands. Repeating setup must not accumulate automatic
+registrations.
+
+`setup(opts)` validates fresh default-based options before updating search and
+mappings. `dispose()` cancels an active jump without moving or editing source,
+releases search/redo observers and unchanged owned mappings, and resets
+options. It is repeatable; later setup or an explicit jump can establish its
+needed observers again. User mapping replacements remain untouched.
+
+==============================================================================
+HEALTH AND INSPECTION           *motion-tools-reference-health-and-inspection*
+
+Health reports actionable failures and a compact result for applicable checks.
+Disabled, optional and not-yet-activated features do not warn solely because
+they are inactive. Inspection does not configure plugins, start services or
+install dependencies.
+
+Test workflow (tests/README.md): registered suites, filtering, required
+fixtures and retained failure evidence.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

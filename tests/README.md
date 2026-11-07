@@ -70,3 +70,10 @@ run `python3 scripts/sync-test-runner.py --check` there to detect drift, or use
 
 `MOTION_TOOLS_PARSER_ROOT` supplies the pinned parser runtime for both the native
 textobject checks and the broader grammar/query suite.
+
+## Documentation checks
+
+`python3 tests/run.py unit --filter docs` checks local Markdown links and fragments,
+README Lua syntax, help entry points and isolated native setup. It does not
+download dependencies or write generated tags into the checkout. The canonical
+checker is maintained with the shared runner in plugin-tools.nvim.
