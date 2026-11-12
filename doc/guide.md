@@ -35,6 +35,13 @@ Reconfiguration removes only bindings still owned by this plugin.
 | `[i` / `]i`, `[o` / `]o` | Normal, Visual, operator | More/less indentation |
 | `g[` / `g]` + object key | Normal | Object start / exclusive end |
 
+Ancestor selection overlays only label letters at each node's start and inclusive
+end. Shared boundaries show their labels together, with larger nodes first at
+shared starts. The smallest remaining
+candidate is highlighted. While choosing an ancestor, Ctrl-D/U scroll half a page, Ctrl-F/B
+(or PageDown/PageUp) scroll a page, and Ctrl-E/Y scroll a line. Labels remain
+available after scrolling. Escape cancels and restores the original view.
+
 Uppercase bracket suffixes select the first/last target. Counts work for search
 and bracket navigation. Indentation and syntax boundaries stop at their edges.
 Neovim's own mappings also count as existing mappings; bind the API explicitly

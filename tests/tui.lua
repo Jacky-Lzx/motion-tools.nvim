@@ -104,6 +104,104 @@ local function screen(win, row, col)
   local pos = vim.fn.screenpos(win, row, col)
   return vim.fn.screenstring(pos.row, pos.col)
 end
+case("syntax-boundary-overlays", " T", function()
+  reset({ string.rep("x", 60) })
+  local ts = require("motion_tools.treesitter")
+  local ancestors = ts.ancestors
+  ts.ancestors = function()
+    local Match = require("motion_tools.match")
+    return { Match.range(origin, 0, 0, 0, 21), Match.range(origin, 0, 0, 0, 41) }
+  end
+  vim.keymap.set("n", " T", tools.treesitter)
+  tests[index].restore_ancestors = function()
+    ts.ancestors = ancestors
+    vim.keymap.del("n", " T")
+  end
+  inspect_prompt(function()
+    check(Session.active, "syntax prompt not active")
+    check(screen(origin, 1, 1) == "s", "outer shared start key should come first")
+    check(screen(origin, 1, 2) == "a", "inner shared start key should come last")
+    check(screen(origin, 1, 3) == "x", "extra start decoration")
+    check(screen(origin, 1, 21) == "a", "inner end key missing")
+    check(screen(origin, 1, 22) == "x", "extra inner end decoration")
+    check(screen(origin, 1, 41) == "s", "outer end key missing")
+    check(screen(origin, 1, 42) == "x", "extra outer end decoration")
+    position(1, 0)
+    continuation("s")
+  end)
+end, function()
+  tests[index].restore_ancestors()
+  check(vim.fn.mode() == "v", "syntax overlay selection lost")
+  position(1, 40)
+  check(next(View.windows) == nil, "syntax overlays leaked")
+  check(text() == string.rep("x", 60), "overlay changed buffer")
+end)
+tests[#tests].wait = true
+for _, mode in ipairs({ "normal", "visual", "operator", "cancel" }) do
+  case(
+    "syntax-scroll-" .. mode,
+    (mode == "operator" and '"ay' or mode == "visual" and "v" or "") .. " T",
+    function()
+      local lines = {}
+      for i = 1, 100 do
+        lines[i] = string.rep("x", 60)
+      end
+      reset(lines)
+      local ts = require("motion_tools.treesitter")
+      local ancestors = ts.ancestors
+      ts.ancestors = function()
+        local Match = require("motion_tools.match")
+        return { Match.range(origin, 0, 0, 15, 10), Match.range(origin, 0, 0, 70, 10) }
+      end
+      vim.keymap.set({ "n", "x", "o" }, " T", tools.treesitter)
+      tests[index].restore_ancestors = function()
+        ts.ancestors = ancestors
+        vim.keymap.del({ "n", "x", "o" }, " T")
+      end
+      local steps =
+        { { "\4", 1 }, { "\21", -1 }, { "\6", 1 }, { "\2", -1 }, { "\5", 1 }, { "\25", -1 } }
+      local function step(i)
+        check(Session.active, "scroll ended syntax session")
+        check(#vim.api.nvim_list_wins() == 2, "unexpected syntax side panel")
+        if not steps[i] then
+          continuation(mode == "cancel" and "\27" or "s")
+          return
+        end
+        local top = vim.fn.line("w0")
+        inspect_prompt(function()
+          local next_top = vim.fn.line("w0")
+          check((next_top - top) * steps[i][2] > 0, "viewport did not scroll at step " .. i)
+          if next_top == 1 then
+            check(screen(origin, 1, 1) == "s", "outer boundary label lost after scroll")
+          end
+          step(i + 1)
+        end)
+        continuation(steps[i][1])
+      end
+      inspect_prompt(function()
+        step(1)
+      end)
+    end,
+    function()
+      tests[index].restore_ancestors()
+      check(next(View.windows) == nil, "scroll labels leaked")
+      if mode == "operator" then
+        check(
+          vim.fn.getreg("a") == string.rep(string.rep("x", 60) .. "\n", 70) .. string.rep("x", 10),
+          "scroll broke pending yank"
+        )
+      elseif mode == "cancel" then
+        position(1, 0)
+        check(vim.fn.line("w0") == 1, "cancel did not restore viewport")
+      else
+        check(vim.fn.mode() == "v", "scroll lost Visual selection")
+        position(71, 9)
+        check(vim.fn.getpos("v")[2] == 1, "scroll changed range start")
+      end
+    end
+  )
+  tests[#tests].wait = true
+end
 case("live-render-and-stability", " fbe", function()
   reset({ "beta bell" })
   inspect_prompt(function()
@@ -587,7 +685,6 @@ if vim.env.MOTION_TOOLS_PARSER_DIR then
   end)
   case("syntax-yank", '"ay Fa', lua_source, function()
     check(vim.fn.getreg("a") == "word", "syntax yank: " .. vim.fn.getreg("a"))
-    check(not View.panel_win, "syntax panel leaked")
   end)
   case("syntax-exclusive", '"ay Fa', function()
     lua_source()
@@ -684,10 +781,7 @@ vim.keymap.set({ "n", "x" }, "<F12>", function()
   vim.schedule(function()
     local ok, err = xpcall(function()
       check(
-        not Session.active
-          and next(View.windows) == nil
-          and not View.prompt_win
-          and not View.panel_win,
+        not Session.active and next(View.windows) == nil and not View.prompt_win,
         "jump state leaked"
       )
       check(deferred_failure == nil, deferred_failure)

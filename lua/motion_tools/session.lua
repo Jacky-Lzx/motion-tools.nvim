@@ -131,21 +131,10 @@ function M.run(opts)
         end
         dirty = false
       end
-      if opts.panel then
-        local preview = {}
-        for _, match in ipairs(matches) do
-          if match.label:sub(1, #prefix) == prefix then
-            preview = { match }
-            break
-          end
-        end
-        View.show(preview, "", false)
+      if opts.kind == "syntax" then
+        View.syntax(matches, prefix)
       else
         View.show(matches, prefix, phase == "labels", phase == "query" and opts.live_labels)
-      end
-      if opts.panel then
-        View.panel(matches, prefix)
-        vim.cmd.redraw()
       end
       local message = phase == "labels" and ("label: " .. prefix) or ("find: " .. query)
       View.prompt(
@@ -172,7 +161,30 @@ function M.run(opts)
       if stale then
         break
       end
-      if char == key("<BS>") or char == key("<C-h>") then
+      local scroll = false
+      if opts.kind == "syntax" then
+        for _, name in ipairs({
+          "<C-d>",
+          "<C-u>",
+          "<C-f>",
+          "<C-b>",
+          "<C-e>",
+          "<C-y>",
+          "<PageDown>",
+          "<PageUp>",
+        }) do
+          if char == key(name) then
+            vim.api.nvim_win_call(source, function()
+              vim.cmd.normal({ args = { char }, bang = true })
+            end)
+            scroll = true
+            break
+          end
+        end
+      end
+      if scroll then
+        -- Keep the candidate set and label prefix while changing the viewport.
+      elseif char == key("<BS>") or char == key("<C-h>") then
         if phase == "labels" and prefix ~= "" then
           prefix = prefix:sub(1, -2)
         elseif phase == "labels" and not opts.immediate then

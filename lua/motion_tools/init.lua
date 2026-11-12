@@ -103,7 +103,6 @@ function M.treesitter(opts)
     labels = Config.options.labels,
     immediate = true,
     range = true,
-    panel = true,
     collect = function()
       return nodes
     end,
