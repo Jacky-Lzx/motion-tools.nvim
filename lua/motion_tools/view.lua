@@ -1,5 +1,15 @@
 local M = { ns = vim.api.nvim_create_namespace("motion_tools"), windows = {} }
 
+local line_label_colors = {
+  { "MotionToolsLineLabelRed", "#fbb4c1", 217 },
+  { "MotionToolsLineLabelOrange", "#ffcaaa", 223 },
+  { "MotionToolsLineLabelYellow", "#fcefd3", 230 },
+  { "MotionToolsLineLabelGreen", "#cae4ad", 193 },
+  { "MotionToolsLineLabelCyan", "#b8e5ff", 159 },
+  { "MotionToolsLineLabelBlue", "#b6ccfb", 153 },
+  { "MotionToolsLineLabelViolet", "#dac7fb", 189 },
+}
+
 function M.highlights()
   for name, link in pairs({
     Match = "Search",
@@ -16,6 +26,17 @@ function M.highlights()
     ctermfg = 235,
     ctermbg = 212,
   })
+  for _, color in ipairs(line_label_colors) do
+    local group, bg, ctermbg = unpack(color)
+    vim.api.nvim_set_hl(0, group, {
+      default = true,
+      fg = "#1f2335",
+      bg = bg,
+      bold = true,
+      ctermfg = 235,
+      ctermbg = ctermbg,
+    })
+  end
 end
 
 function M.clear()
@@ -56,19 +77,22 @@ function M.prompt(text)
   vim.cmd("redraw!")
 end
 
-function M.show(matches, prefix, labels, live, hl_group)
+function M.show(matches, prefix, opts)
   M.windows = {}
   for _, match in ipairs(matches) do
-    if not labels or match.label:sub(1, #prefix) == prefix then
+    if not opts.labels or match.label:sub(1, #prefix) == prefix then
       local rows = M.windows[match.win] or {}
       M.windows[match.win] = rows
       local marks = rows[match.row] or {}
       rows[match.row] = marks
       marks[#marks + 1] = {
         match = match,
-        label = live and match.live_label or labels and match.label:sub(#prefix + 1) or nil,
-        after = live,
-        hl_group = hl_group,
+        label = opts.live and match.live_label
+          or opts.labels and match.label:sub(#prefix + 1)
+          or nil,
+        after = opts.live,
+        hl_group = opts.match_hl,
+        label_hl = opts.line_labels and line_label_colors[match.row % #line_label_colors + 1][1],
       }
     end
   end
@@ -104,7 +128,7 @@ function M.syntax(matches, prefix)
       break
     end
   end
-  M.show(preview, "", false, false, "Visual")
+  M.show(preview, "", { match_hl = "Visual" })
   for _, match in ipairs(matches) do
     if match.label:sub(1, #prefix) == prefix then
       boundary(match, match.row, match.col, "starts")
@@ -138,16 +162,17 @@ vim.api.nvim_set_decoration_provider(M.ns, {
         opts.hl_group = item.hl_group or "MotionToolsMatch"
       end
       if item.label and item.label ~= "" then
+        local virt_text = { { item.label, item.label_hl or "MotionToolsLabel" } }
         if item.after then
           vim.api.nvim_buf_set_extmark(buf, M.ns, match.end_row, match.end_col, {
             ephemeral = true,
             priority = 201,
-            virt_text = { { item.label, "MotionToolsLabel" } },
+            virt_text = virt_text,
             virt_text_pos = "overlay",
             hl_mode = "replace",
           })
         else
-          opts.virt_text = { { item.label, "MotionToolsLabel" } }
+          opts.virt_text = virt_text
           opts.virt_text_pos = "overlay"
           opts.hl_mode = "replace"
         end

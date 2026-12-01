@@ -237,6 +237,34 @@ local ok, err = xpcall(function()
   assert(marks() == 1 and counter_text():find("[1/2]", 1, true), "previous match counter incorrect")
   input(":nohlsearch<CR>")
   assert(marks() == 0, "nohlsearch left a counter")
+
+  lua([[
+    vim.cmd('runtime plugin/motion_tools.lua')
+    vim.g.mapleader = ' '
+    require('motion_tools').setup({mappings = true})
+    vim.cmd.colorscheme('default')
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn['repeat']({'  line'}, 8))
+    vim.api.nvim_win_set_cursor(0, {1, 0})
+  ]])
+  local rainbow = { 0xfbb4c1, 0xffcaaa, 0xfcefd3, 0xcae4ad, 0xb8e5ff, 0xb6ccfb, 0xdac7fb, 0xfbb4c1 }
+  for _, key in ipairs({ " j", " k" }) do
+    request("nvim_input", { key })
+    assert(
+      vim.wait(1000, function()
+        for row, expected in ipairs(rainbow) do
+          local cell = cells[1] and cells[1][row - 1] and cells[1][row - 1][2]
+          local label = ("asdfghjk"):sub(row, row)
+          local rgb = cell and attributes[cell.hl]
+          if not rgb or rgb.background ~= expected or cell.text ~= label then
+            return false
+          end
+        end
+        return true
+      end, 1),
+      key .. " did not render the expected line label rainbow"
+    )
+    input("<Esc>")
+  end
 end, debug.traceback)
 child:kill("sigterm")
 vim.wait(100)

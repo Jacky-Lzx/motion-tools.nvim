@@ -332,9 +332,14 @@ Highlight groups (defaults restored after colorscheme changes):
     MotionToolsCurrent  CurSearch
     MotionToolsLens     Comment
 
+Line jump labels cycle through seven rainbow backgrounds by buffer line number.
+The group names are MotionToolsLineLabelRed, MotionToolsLineLabelOrange,
+MotionToolsLineLabelYellow, MotionToolsLineLabelGreen, MotionToolsLineLabelCyan,
+MotionToolsLineLabelBlue, and MotionToolsLineLabelViolet.
+
 Label colors replace underlying syntax colors so jump keys remain distinct
-from matches. Override MotionToolsLabel with |nvim_set_hl()| to customize its
-colors; setup preserves existing user definitions.
+from matches. Override these groups with |nvim_set_hl()|. Setup preserves
+existing user definitions.
 
 Window-specific jump decorations are ephemeral: two views of the same buffer
 can show different labels without leaking marks to each other. The syntax

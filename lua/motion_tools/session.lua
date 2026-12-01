@@ -134,7 +134,11 @@ function M.run(opts)
       if opts.kind == "syntax" then
         View.syntax(matches, prefix)
       else
-        View.show(matches, prefix, phase == "labels", phase == "query" and opts.live_labels)
+        View.show(matches, prefix, {
+          labels = phase == "labels",
+          live = phase == "query" and opts.live_labels,
+          line_labels = opts.kind == "lines",
+        })
       end
       local message = phase == "labels" and ("label: " .. prefix) or ("find: " .. query)
       View.prompt(
