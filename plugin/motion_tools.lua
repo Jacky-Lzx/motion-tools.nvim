@@ -21,8 +21,15 @@ require("motion_tools.user_command").create("MotionTools", function(opts)
   end
 end, {
   nargs = "*",
-  complete = function()
-    return { "jump", "lines", "treesitter", "treesitter_search", "lens", "navigate" }
+  complete = function(lead)
+    local candidates = { "jump", "lines", "treesitter", "treesitter_search", "lens", "navigate" }
+    local ok, commands = pcall(require, "base_tools.user_command")
+    if ok and commands.match_candidates then
+      return commands.match_candidates(candidates, lead)
+    end
+    return vim.tbl_filter(function(candidate)
+      return vim.startswith(candidate, lead)
+    end, candidates)
   end,
   desc = "Search and navigate the editing area",
 })
