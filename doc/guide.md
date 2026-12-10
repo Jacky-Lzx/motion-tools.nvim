@@ -61,12 +61,14 @@ to the query. Ctrl-U clears the query. Escape/Ctrl-C cancels.
 Set `live_labels = false` to use only the Enter/Tab workflow. Regex and syntax
 searches use that workflow regardless of this option.
 
-Line jumps (`<leader>j` / `<leader>k`) use the configured letters followed by
-their missing opposite-case counterparts. The default alphabet provides 52
-distinct single-letter labels; type each label with the displayed case.
+Line jumps (`<leader>j` / `<leader>k`) label visible lines in the current window
+and use the configured letters followed by their missing opposite-case
+counterparts. The default alphabet provides 52 distinct single-letter labels.
+Type each label with the displayed case. To include other windows in a Normal
+mode line jump, call `motion.lines({ multi_window = true })`.
 
-Normal jumps can cross ordinary windows in the current tab. Visual and operator
-jumps stay in the source window. Successful jumps enter the jumplist; cancellation
+Normal-mode `jump()` can cross ordinary windows in the current tab. Visual and
+operator jumps stay in the source window. Successful jumps enter the jumplist; cancellation
 restores views without changing text or search history. Ordinary jumps leave `/`
 untouched. Command-line label jumps commit the search only after selection.
 Operator `.` repeats the prior query and candidate ordinal without reopening the

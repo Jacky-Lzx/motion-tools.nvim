@@ -78,7 +78,9 @@ function M.jump(opts)
 end
 
 function M.lines(opts)
-  return M.jump(vim.tbl_extend("force", opts or {}, { pattern = "", lines = true }))
+  return M.jump(
+    vim.tbl_extend("force", { multi_window = false }, opts or {}, { pattern = "", lines = true })
+  )
 end
 
 function M.treesitter(opts)

@@ -95,12 +95,14 @@ lines() immediately labels the first non-whitespace character of nonblank
 lines. Its alphabet keeps the configured letters in order, then appends any
 missing opposite-case counterparts. The default provides 52 single-letter
 labels before expanding to longer sequences. Labels are case-sensitive: a and
-A select different targets. Closed folds expose only their header. Normal mode
-can include ordinary windows in the current tab; floating windows and other
-tabs are excluded. Set opts.multi_window=false to restrict the operation to
-the current window. Visual and operator-pending modes always use the source
-window, because a single selection cannot span buffers. Remote operator replay
-is not provided.
+A select different targets. Closed folds expose only their header. By default,
+lines() labels and jumps within the current window. Pass opts.multi_window=true
+to include other ordinary windows in the current tab in Normal mode.
+
+Normal-mode jump() uses the configured multi_window setting unless overridden
+per call. Floating windows and other tabs are excluded from cross-window jumps.
+Visual and operator-pending modes always use the source window, because a
+single selection cannot span buffers. Remote operator replay is not provided.
 
 Full labels are unique equal-length sequences from the configured alphabet.
 Matches in the source window are preferred, ordered by line distance then byte

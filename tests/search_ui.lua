@@ -241,18 +241,34 @@ local ok, err = xpcall(function()
   lua([[
     vim.cmd('runtime plugin/motion_tools.lua')
     vim.g.mapleader = ' '
-    require('motion_tools').setup({mappings = true})
+    require('motion_tools').setup({mappings = true, multi_window = true})
     vim.cmd.colorscheme('default')
+    vim.cmd.vsplit()
+    line_win, other_win = unpack(vim.api.nvim_tabpage_list_wins(0))
+    vim.api.nvim_set_current_win(line_win)
     vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn['repeat']({'  line'}, 8))
-    vim.api.nvim_win_set_cursor(0, {1, 0})
   ]])
   local rainbow = { 0xfbb4c1, 0xffcaaa, 0xfcefd3, 0xcae4ad, 0xb8e5ff, 0xb6ccfb, 0xdac7fb, 0xfbb4c1 }
   for _, key in ipairs({ " j", " k" }) do
+    local first, other = unpack(lua(
+      [[
+      if ... then
+        local buf = vim.api.nvim_create_buf(false, true)
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, {'  line'})
+        vim.api.nvim_win_set_buf(other_win, buf)
+      end
+      vim.api.nvim_win_set_cursor(line_win, {1, 0})
+      vim.cmd.redraw()
+      return {vim.fn.screenpos(line_win, 1, 3), vim.fn.screenpos(other_win, 1, 3)}
+    ]],
+      { key == " k" }
+    ))
     request("nvim_input", { key })
     assert(
       vim.wait(1000, function()
         for row, expected in ipairs(rainbow) do
-          local cell = cells[1] and cells[1][row - 1] and cells[1][row - 1][2]
+          local grid_row = cells[1] and cells[1][first.row + row - 2]
+          local cell = grid_row and grid_row[first.col - 1]
           local label = ("asdfghjk"):sub(row, row)
           local rgb = cell and attributes[cell.hl]
           if not rgb or rgb.background ~= expected or cell.text ~= label then
@@ -263,7 +279,15 @@ local ok, err = xpcall(function()
       end, 1),
       key .. " did not render the expected line label rainbow"
     )
-    input("<Esc>")
+    assert(cells[1][other.row - 1][other.col - 1].text == "l", key .. " labeled the other split")
+    input("s")
+    assert(
+      lua([[
+      return vim.api.nvim_get_current_win() == line_win
+        and vim.deep_equal(vim.api.nvim_win_get_cursor(line_win), {2, 2})
+    ]]),
+      key .. " did not jump within the source split"
+    )
   end
 end, debug.traceback)
 child:kill("sigterm")
